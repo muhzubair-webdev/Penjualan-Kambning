@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DetailPesanan;
 use App\Models\Kambing;
+use App\Models\Keranjang;
 use App\Models\Pesanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,20 +36,40 @@ class PesananController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'kambing_id' => 'required|exists:kambing,id',
+        // Support both single kambing_id and array kambing_id[]
+        $rules = [
             'metode_pembayaran' => 'required|in:cash,transfer',
             'catatan' => 'nullable|string|max:500',
-        ]);
+        ];
 
-        $kambing = Kambing::findOrFail($validated['kambing_id']);
-
-        // Check if goat is still available
-        if ($kambing->status !== 'tersedia') {
-            return back()->with('error', 'Maaf, kambing ini sudah tidak tersedia.');
+        if ($request->has('kambing_id') && !is_array($request->kambing_id)) {
+            // Single goat purchase
+            $rules['kambing_id'] = 'required|exists:kambing,id';
+        } else {
+            // Multi-goat purchase from cart
+            $rules['kambing_id'] = 'required|array|min:1';
+            $rules['kambing_id.*'] = 'exists:kambing,id';
         }
 
-        DB::transaction(function () use ($kambing, $validated) {
+        $validated = $request->validate($rules);
+
+        // Normalize to array
+        $kambingIds = is_array($validated['kambing_id'])
+            ? $validated['kambing_id']
+            : [$validated['kambing_id']];
+
+        $kambingList = Kambing::whereIn('id', $kambingIds)->get();
+
+        // Check all goats are still available
+        foreach ($kambingList as $kambing) {
+            if ($kambing->status !== 'tersedia') {
+                return back()->with('error', "Maaf, kambing {$kambing->jenis} sudah tidak tersedia.");
+            }
+        }
+
+        DB::transaction(function () use ($kambingList, $validated) {
+            $totalHarga = $kambingList->sum('harga');
+
             // Determine initial status based on payment method
             $statusAwal = $validated['metode_pembayaran'] === 'cash'
                 ? 'menunggu_diambil'
@@ -58,21 +79,26 @@ class PesananController extends Controller
             $pesanan = Pesanan::create([
                 'user_id' => Auth::id(),
                 'tanggal_pesan' => now(),
-                'total_harga' => $kambing->harga,
+                'total_harga' => $totalHarga,
                 'metode_pembayaran' => $validated['metode_pembayaran'],
                 'status_pesanan' => $statusAwal,
                 'catatan' => $validated['catatan'] ?? null,
             ]);
 
-            // Create the order detail
-            DetailPesanan::create([
-                'pesanan_id' => $pesanan->id,
-                'kambing_id' => $kambing->id,
-                'harga_satuan' => $kambing->harga,
-            ]);
+            // Create order details for each goat
+            foreach ($kambingList as $kambing) {
+                DetailPesanan::create([
+                    'pesanan_id' => $pesanan->id,
+                    'kambing_id' => $kambing->id,
+                    'harga_satuan' => $kambing->harga,
+                ]);
 
-            // Mark goat as sold
-            $kambing->update(['status' => 'terjual']);
+                // Mark goat as sold
+                $kambing->update(['status' => 'terjual']);
+            }
+
+            // Clear the user's cart
+            Keranjang::where('user_id', Auth::id())->delete();
         });
 
         return redirect()->route('pesanan.index')

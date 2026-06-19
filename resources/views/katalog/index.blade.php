@@ -68,9 +68,19 @@
                         <div class="mt-auto">
                             <div class="text-xl font-bold text-emerald-600 mb-4">{{ $k->harga_formatted }}</div>
                             @auth
-                                <a href="{{ route('katalog.show', $k) }}" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-semibold transition-colors duration-300 shadow-md shadow-emerald-500/20 flex justify-center items-center gap-2 text-sm">
-                                    Pesan Sekarang
-                                </a>
+                                @if($k->status === 'tersedia')
+                                <div class="flex gap-2">
+                                    <button onclick="window.dispatchEvent(new CustomEvent('add-to-cart', { detail: { kambingId: {{ $k->id }} } }))" class="flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-semibold transition-colors duration-300 shadow-md shadow-emerald-500/20 flex justify-center items-center gap-1.5 text-sm">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"/></svg>
+                                        Keranjang
+                                    </button>
+                                    <a href="{{ route('katalog.show', $k) }}" class="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold transition-colors duration-300 shadow-md flex justify-center items-center gap-1.5 text-sm" title="Beli langsung">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                                    </a>
+                                </div>
+                                @else
+                                <span class="block w-full py-2.5 px-4 bg-gray-300 text-gray-500 rounded-xl font-semibold text-center text-sm cursor-not-allowed">Terjual</span>
+                                @endif
                             @else
                                 <a href="{{ route('login') }}" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-semibold transition-colors duration-300 shadow-md shadow-emerald-500/20 flex justify-center items-center gap-2 text-sm">
                                     Pesan Sekarang

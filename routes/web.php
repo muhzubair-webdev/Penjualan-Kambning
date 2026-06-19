@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\KambingController as AdminKambingController;
 use App\Http\Controllers\Admin\PesananController as AdminPesananController;
 use App\Http\Controllers\Admin\LaporanController as AdminLaporanController;
 use App\Http\Controllers\KatalogController;
+use App\Http\Controllers\KeranjangController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\ProfileController;
@@ -38,6 +39,12 @@ Route::middleware('auth')->group(function () {
     // Buyer payment upload
     Route::get('/pembayaran/{pesanan}', [PembayaranController::class, 'create'])->name('pembayaran.create');
     Route::post('/pembayaran/{pesanan}', [PembayaranController::class, 'store'])->name('pembayaran.store');
+
+    // Cart
+    Route::get('/keranjang', [KeranjangController::class, 'index'])->name('keranjang.index');
+    Route::post('/keranjang', [KeranjangController::class, 'store'])->name('keranjang.store');
+    Route::delete('/keranjang/{keranjang}', [KeranjangController::class, 'destroy'])->name('keranjang.destroy');
+    Route::get('/keranjang/count', [KeranjangController::class, 'count'])->name('keranjang.count');
 
     // Dashboard redirect based on role
     Route::get('/dashboard', function () {
